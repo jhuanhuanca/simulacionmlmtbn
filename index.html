@@ -1,0 +1,745 @@
+<!doctype html>
+<html lang="es" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Simulador de Sostenibilidad MLM</title>
+  <script src="/_sdk/element_sdk.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.263.0/dist/umd/lucide.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,800&family=Manrope:wght@400;500;600;700;800&display=swap');
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      margin: 0;
+    }
+
+    body {
+      font-family: "Manrope", sans-serif;
+    }
+
+    .app-shell {
+      width: 100%;
+      height: 100%;
+      overflow: auto;
+      background:
+        radial-gradient(circle at 15% 10%, rgba(239, 199, 109, 0.20), transparent 32%),
+        radial-gradient(circle at 85% 20%, rgba(37, 99, 235, 0.18), transparent 30%),
+        linear-gradient(135deg, #0B1220 0%, #111827 42%, #1C1917 100%);
+      color: #F8FAFC;
+    }
+
+    .glass-card {
+      background: rgba(248, 250, 252, 0.08);
+      border: 1px solid rgba(248, 250, 252, 0.16);
+      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.28);
+      backdrop-filter: blur(18px);
+    }
+
+    .panel-card {
+      background: rgba(255, 251, 235, 0.96);
+      color: #1F2937;
+      border: 1px solid rgba(245, 158, 11, 0.24);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.22);
+    }
+
+    .input-field {
+      width: 100%;
+      border-radius: 16px;
+      border: 1px solid rgba(31, 41, 55, 0.16);
+      background: rgba(255, 255, 255, 0.88);
+      padding: 12px 14px;
+      color: #1F2937;
+      outline: none;
+      transition: 180ms ease;
+    }
+
+    .input-field:focus {
+      border-color: #D97706;
+      box-shadow: 0 0 0 4px rgba(217, 119, 6, 0.18);
+    }
+
+    .metric-card {
+      background: linear-gradient(145deg, rgba(255,255,255,0.96), rgba(255,247,237,0.92));
+      border: 1px solid rgba(217, 119, 6, 0.18);
+      border-radius: 22px;
+      padding: 18px;
+      min-height: 130px;
+      color: #1F2937;
+    }
+
+    .rank-row {
+      display: grid;
+      grid-template-columns: 1fr 0.9fr 0.9fr 0.9fr;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .bar-track {
+      height: 12px;
+      background: rgba(31, 41, 55, 0.12);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #D97706, #FACC15);
+      transition: width 500ms ease;
+    }
+
+    .fade-up {
+      animation: fadeUp 700ms ease both;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .focusable:focus {
+      outline: 3px solid rgba(250, 204, 21, 0.8);
+      outline-offset: 3px;
+    }
+
+    @media (max-width: 900px) {
+      .rank-row {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+  <style>body { box-sizing: border-box; }</style>
+  <script src="https://cdn.tailwindcss.com/3.4.17" type="text/javascript"></script>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+ </head>
+ <body class="h-full">
+  <div id="app" class="app-shell">
+   <header class="w-full px-5 py-6 md:px-10">
+    <div class="mx-auto max-w-7xl glass-card rounded-[32px] p-6 md:p-9 fade-up">
+     <div class="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
+      <div>
+       <div class="mb-4 inline-flex items-center gap-2 rounded-full border border-amber-300/30 bg-amber-300/10 px-4 py-2 text-sm font-bold text-amber-100">
+        <i data-lucide="line-chart" class="h-4 w-4"></i> Simulación financiera estimativa
+       </div>
+       <h1 id="appTitle" class="max-w-4xl text-4xl font-extrabold leading-tight md:text-6xl" style="font-family: Fraunces, serif;">Simulador de sostenibilidad MLM</h1>
+       <p id="appSubtitle" class="mt-4 max-w-3xl text-base leading-7 text-slate-200 md:text-lg">Proyecta bonos, presión de rangos altos y cuántos años podría sostenerse el plan según crecimiento, recompra y márgenes.</p>
+      </div>
+      <div class="rounded-[28px] bg-white/10 p-5 text-center">
+       <p class="text-sm text-slate-300">Lectura rápida</p>
+       <p id="healthBadge" class="mt-2 rounded-full bg-amber-400 px-5 py-3 text-xl font-black text-slate-950">Moderado</p>
+      </div>
+     </div>
+    </div>
+   </header>
+   <main class="w-full px-5 pb-8 md:px-10">
+    <div class="mx-auto grid max-w-7xl gap-6 lg:grid-cols-[420px_1fr]">
+     <section class="panel-card rounded-[32px] p-6 fade-up" aria-labelledby="inputsHeading">
+      <h2 id="inputsHeading" class="mb-2 text-2xl font-black">Variables del negocio</h2>
+      <p class="mb-6 text-sm leading-6 text-slate-600">Ajusta los datos principales. El simulador estima sostenibilidad anual, pagos por bonos y presión de rangos altos.</p>
+      <form id="simForm" class="space-y-5">
+       <div>
+        <label for="activePartners" class="mb-2 block text-sm font-extrabold">Socios activos iniciales</label> <input id="activePartners" class="input-field" type="number" min="1" value="1000">
+       </div>
+       <div class="grid grid-cols-2 gap-4">
+        <div>
+         <label for="monthlyGrowth" class="mb-2 block text-sm font-extrabold">Crecimiento mensual %</label> <input id="monthlyGrowth" class="input-field" type="number" step="0.1" value="8">
+        </div>
+        <div>
+         <label for="monthlyChurn" class="mb-2 block text-sm font-extrabold">Abandono mensual %</label> <input id="monthlyChurn" class="input-field" type="number" step="0.1" value="4">
+        </div>
+       </div>
+       <div class="grid grid-cols-2 gap-4">
+        <div>
+         <label for="activationRate" class="mb-2 block text-sm font-extrabold">% socios activos (50+ PV)</label> <input id="activationRate" class="input-field" type="number" step="0.1" value="72">
+        </div>
+        <div>
+         <label for="minPvActive" class="mb-2 block text-sm font-extrabold">PV mínimo activación</label> <input id="minPvActive" class="input-field" type="number" step="1" value="50">
+        </div>
+       </div>
+       <div class="grid grid-cols-2 gap-4">
+        <div>
+         <label for="avgPv" class="mb-2 block text-sm font-extrabold">PV promedio activos</label> <input id="avgPv" class="input-field" type="number" step="1" value="180">
+        </div>
+        <div>
+         <label for="bobPerPv" class="mb-2 block text-sm font-extrabold">Bs por PV</label> <input id="bobPerPv" class="input-field" type="number" step="0.1" value="7">
+        </div>
+       </div>
+       <div class="grid grid-cols-2 gap-4">
+        <div>
+         <label for="grossMargin" class="mb-2 block text-sm font-extrabold">Margen bruto %</label> <input id="grossMargin" class="input-field" type="number" step="0.1" value="45">
+        </div>
+        <div>
+         <label for="operatingCost" class="mb-2 block text-sm font-extrabold">Costo operativo %</label> <input id="operatingCost" class="input-field" type="number" step="0.1" value="15">
+        </div>
+       </div>
+       <div class="grid grid-cols-2 gap-4">
+        <div>
+         <label for="newPackRate" class="mb-2 block text-sm font-extrabold">Nuevos con paquete %</label> <input id="newPackRate" class="input-field" type="number" step="0.1" value="55">
+        </div>
+        <div>
+         <label for="packagePv" class="mb-2 block text-sm font-extrabold">PV paquete (Avanzado)</label> <input id="packagePv" class="input-field" type="number" step="1" value="300">
+        </div>
+       </div>
+       <div class="grid grid-cols-2 gap-4">
+        <div>
+         <label for="binaryBalance" class="mb-2 block text-sm font-extrabold">Balance binario efectivo %</label> <input id="binaryBalance" class="input-field" type="number" step="1" value="65">
+        </div>
+        <div>
+         <label for="monthlyCapUsd" class="mb-2 block text-sm font-extrabold">Tope mensual USD</label> <input id="monthlyCapUsd" class="input-field" type="number" step="1" value="2500">
+        </div>
+       </div>
+       <div class="grid grid-cols-2 gap-4">
+        <div>
+         <label for="compressionRate" class="mb-2 block text-sm font-extrabold">Compresión dinám. (inactivos)</label> <input id="compressionRate" class="input-field" type="number" step="0.1" value="8.5">
+        </div>
+        <div>
+         <label for="highRankShare" class="mb-2 block text-sm font-extrabold">Socios en rangos altos %</label> <input id="highRankShare" class="input-field" type="number" step="0.1" value="2.8">
+        </div>
+       </div><button id="simulateBtn" class="focusable mt-2 flex w-full items-center justify-center gap-2 rounded-2xl bg-amber-500 px-5 py-4 font-black text-slate-950 shadow-lg shadow-amber-900/20 transition hover:bg-amber-400" type="submit"> <i data-lucide="calculator" class="h-5 w-5"></i> <span id="simulateButtonText">Calcular sostenibilidad</span> </button>
+      </form>
+      <p id="disclaimerText" class="mt-5 rounded-2xl bg-slate-900/5 p-4 text-xs leading-5 text-slate-600">Este simulador es estimativo. No reemplaza una auditoría actuarial, contable o legal del plan de compensación.</p>
+     </section>
+     <section class="space-y-6">
+      <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+       <article class="metric-card fade-up">
+        <div class="mb-3 flex items-center justify-between">
+         <h2 class="text-sm font-black uppercase tracking-wide text-slate-500">Años sostenibles</h2><i data-lucide="calendar-clock" class="h-5 w-5 text-amber-700"></i>
+        </div>
+        <p id="yearsSustainable" class="text-4xl font-black">—</p>
+        <p id="yearsNote" class="mt-2 text-sm text-slate-600">Calculando...</p>
+       </article>
+       <article class="metric-card fade-up" style="animation-delay: 80ms;">
+        <div class="mb-3 flex items-center justify-between">
+         <h2 class="text-sm font-black uppercase tracking-wide text-slate-500">Payout total</h2><i data-lucide="coins" class="h-5 w-5 text-amber-700"></i>
+        </div>
+        <p id="payoutRatio" class="text-4xl font-black">—</p>
+        <p class="mt-2 text-sm text-slate-600">Comisiones estimadas sobre ventas.</p>
+       </article>
+       <article class="metric-card fade-up" style="animation-delay: 160ms;">
+        <div class="mb-3 flex items-center justify-between">
+         <h2 class="text-sm font-black uppercase tracking-wide text-slate-500">Utilidad neta</h2><i data-lucide="wallet" class="h-5 w-5 text-amber-700"></i>
+        </div>
+        <p id="netProfit" class="text-4xl font-black">—</p>
+        <p class="mt-2 text-sm text-slate-600">Después de bonos y costo operativo.</p>
+       </article>
+       <article class="metric-card fade-up" style="animation-delay: 240ms;">
+        <div class="mb-3 flex items-center justify-between">
+         <h2 class="text-sm font-black uppercase tracking-wide text-slate-500">Riesgo rangos altos</h2><i data-lucide="alert-triangle" class="h-5 w-5 text-amber-700"></i>
+        </div>
+        <p id="rankRisk" class="text-4xl font-black">—</p>
+        <p id="rankRiskNote" class="mt-2 text-sm text-slate-600">Analizando presión.</p>
+       </article>
+      </div>
+      <div class="panel-card rounded-[32px] p-6 fade-up">
+       <div class="mb-5 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+        <div>
+         <h2 class="text-2xl font-black">Resultado de sostenibilidad</h2>
+         <p class="mt-1 text-sm text-slate-600">Comparación entre margen disponible y bonos del plan.</p>
+        </div>
+        <div id="verdictPill" class="rounded-full bg-slate-900 px-5 py-3 text-sm font-black text-white">
+         Listo para simular
+        </div>
+       </div>
+       <div class="grid gap-4 md:grid-cols-3">
+        <div class="rounded-3xl bg-white p-5">
+         <p class="text-sm font-bold text-slate-500">Ingreso mensual estimado</p>
+         <p id="monthlyRevenue" class="mt-2 text-3xl font-black">—</p>
+        </div>
+        <div class="rounded-3xl bg-white p-5">
+         <p class="text-sm font-bold text-slate-500">Bolsa máxima para bonos</p>
+         <p id="bonusBudget" class="mt-2 text-3xl font-black">—</p>
+        </div>
+        <div class="rounded-3xl bg-white p-5">
+         <p class="text-sm font-bold text-slate-500">Bonos estimados</p>
+         <p id="estimatedBonuses" class="mt-2 text-3xl font-black">—</p>
+        </div>
+       </div>
+       <div class="mt-6">
+        <div class="mb-2 flex items-center justify-between text-sm font-bold">
+         <span>Presión de pagos</span> <span id="pressureLabel">—</span>
+        </div>
+        <div class="bar-track">
+         <div id="pressureBar" class="bar-fill" style="width: 0%;"></div>
+        </div>
+       </div>
+       <div id="recommendations" class="mt-6 rounded-3xl bg-slate-950 p-5 text-slate-100">
+        <h3 class="mb-3 text-lg font-black text-amber-300">Recomendación</h3>
+        <p class="text-sm leading-6">Completa o ajusta las variables y presiona calcular para ver una lectura del plan.</p>
+       </div>
+      </div>
+      <div class="grid gap-6 xl:grid-cols-2">
+       <section class="panel-card rounded-[32px] p-6 fade-up" aria-labelledby="bonusHeading">
+        <h2 id="bonusHeading" class="text-2xl font-black">Desglose de bonos estimado</h2>
+        <p class="mt-1 text-sm text-slate-600">Basado en las reglas que compartiste: binario, BIR, venta directa, residual y liderazgo.</p>
+        <div class="mt-5 space-y-4">
+         <div>
+          <div class="mb-2 flex justify-between text-sm font-bold"><span>Binario / equipo</span><span id="binaryBonus">—</span>
+          </div>
+          <div class="bar-track">
+           <div id="binaryBar" class="bar-fill" style="width:0%"></div>
+          </div>
+         </div>
+         <div>
+          <div class="mb-2 flex justify-between text-sm font-bold"><span>Inicio rápido BIR</span><span id="birBonus">—</span>
+          </div>
+          <div class="bar-track">
+           <div id="birBar" class="bar-fill" style="width:0%"></div>
+          </div>
+         </div>
+         <div>
+          <div class="mb-2 flex justify-between text-sm font-bold"><span>Venta directa</span><span id="directBonus">—</span>
+          </div>
+          <div class="bar-track">
+           <div id="directBar" class="bar-fill" style="width:0%"></div>
+          </div>
+         </div>
+         <div>
+          <div class="mb-2 flex justify-between text-sm font-bold"><span>Residual</span><span id="residualBonus">—</span>
+          </div>
+          <div class="bar-track">
+           <div id="residualBar" class="bar-fill" style="width:0%"></div>
+          </div>
+         </div>
+         <div>
+          <div class="mb-2 flex justify-between text-sm font-bold"><span>Liderazgo</span><span id="leadershipBonus">—</span>
+          </div>
+          <div class="bar-track">
+           <div id="leadershipBar" class="bar-fill" style="width:0%"></div>
+          </div>
+         </div>
+        </div>
+       </section>
+       <section class="panel-card rounded-[32px] p-6 fade-up" aria-labelledby="rankHeading">
+        <h2 id="rankHeading" class="text-2xl font-black">Rangos altos: capacidad de sostén</h2>
+        <p class="mt-1 text-sm text-slate-600">Estimación de cuánto consumen los rangos altos de la bolsa de bonos.</p>
+        <div class="mt-5 overflow-hidden rounded-3xl border border-slate-200 bg-white">
+         <div class="rank-row bg-slate-950 p-4 text-sm font-black text-white">
+          <span>Rango</span> <span>Personas</span> <span>Pago mensual</span> <span>Presión</span>
+         </div>
+         <div id="rankTable" class="divide-y divide-slate-100"></div>
+        </div>
+       </section>
+      </div>
+      <section class="panel-card rounded-[32px] p-6 fade-up" aria-labelledby="projectionHeading">
+       <h2 id="projectionHeading" class="text-2xl font-black">Proyección a 10 años</h2>
+       <p class="mt-1 text-sm text-slate-600">Si la utilidad neta se vuelve negativa, el simulador marca el año donde el modelo deja de sostenerse.</p>
+       <div id="projectionGrid" class="mt-5 grid gap-3 md:grid-cols-5"></div>
+      </section>
+     </section>
+    </div>
+   </main>
+   <footer class="w-full px-5 pb-6 md:px-10">
+    <div class="mx-auto max-w-7xl rounded-[28px] border border-white/10 bg-white/5 p-5 text-center text-xs leading-5 text-slate-300">
+     Modelo educativo para análisis. Para validar legalmente un plan MLM se recomienda revisar márgenes reales, recompra, límites de pago, cumplimiento normativo y comportamiento histórico de retención.
+    </div>
+   </footer>
+  </div>
+  <script>
+    const defaultConfig = {
+      background_color: "#0B1220",
+      surface_color: "#FFFBEB",
+      text_color: "#F8FAFC",
+      primary_action_color: "#F59E0B",
+      secondary_action_color: "#2563EB",
+      font_family: "Manrope",
+      font_size: 16,
+      app_title: "Simulador de sostenibilidad MLM",
+      app_subtitle: "Proyecta bonos, presión de rangos altos y cuántos años podría sostenerse el plan según crecimiento, recompra y márgenes.",
+      simulate_button: "Calcular sostenibilidad",
+      disclaimer_text: "Este simulador es estimativo. No reemplaza una auditoría actuarial, contable o legal del plan de compensación."
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    function money(value) {
+      return new Intl.NumberFormat("es-BO", {
+        style: "currency",
+        currency: "BOB",
+        maximumFractionDigits: 0
+      }).format(value || 0);
+    }
+
+    function pct(value) {
+      return `${Math.round(value * 10) / 10}%`;
+    }
+
+    function num(id) {
+      return Math.max(0, Number($(id).value) || 0);
+    }
+
+    function clamp(value, min, max) {
+      return Math.max(min, Math.min(max, value));
+    }
+
+    function calculate() {
+      const activePartners = num("activePartners");
+      const monthlyGrowth = num("monthlyGrowth") / 100;
+      const monthlyChurn = num("monthlyChurn") / 100;
+      const activationRate = num("activationRate") / 100;
+      const minPvActive = num("minPvActive");
+      const avgPv = num("avgPv");
+      const bobPerPv = num("bobPerPv");
+      const grossMargin = num("grossMargin") / 100;
+      const operatingCost = num("operatingCost") / 100;
+      const newPackRate = num("newPackRate") / 100;
+      const packagePv = num("packagePv");
+      const binaryBalance = clamp(num("binaryBalance") / 100, 0, 1);
+      const monthlyCapUsd = num("monthlyCapUsd");
+      const compressionRate = num("compressionRate") / 100;
+      const highRankShare = num("highRankShare") / 100;
+
+      // Socios activos e inactivos
+      const activeCount = activePartners * activationRate;
+      const inactiveCount = activePartners * (1 - activationRate);
+
+      // PV mensual: solo activos cuentan, inactivos generan compresión
+      const activePv = activeCount * avgPv;
+      const inactivePvCompressed = inactiveCount * compressionRate * bobPerPv;
+      const monthlyPv = activePv + inactivePvCompressed / bobPerPv;
+      
+      const monthlyRevenue = monthlyPv * bobPerPv;
+      const bonusBudget = monthlyRevenue * Math.max(0, grossMargin - operatingCost);
+
+      // Nuevos socios con paquete
+      const newPartners = activePartners * monthlyGrowth;
+      const newWithPackage = newPartners * newPackRate;
+
+      // BONO BINARIO
+      // 21% sobre pierna débil, balance al 65-70%, tope mensual 2500 USD
+      const monthlyCapBob = monthlyCapUsd * bobPerPv;
+      const binaryRaw = monthlyPv * binaryBalance * 0.21 * bobPerPv;
+      // Si no se igualan piernas, solo cuenta 60% para sponsor (pero el bono se calcula igual, con penalización)
+      const binaryEffective = binaryRaw * 0.92; // 8% penalización de acumulado no pagado
+      const binaryBonus = Math.min(binaryEffective, monthlyCapBob);
+
+      // BONO BIR (Inicio rápido): 21% L1, 15% L2, 6% L3
+      const birL1 = newWithPackage * packagePv * 0.21 * bobPerPv;
+      const birL2 = newWithPackage * 0.6 * packagePv * 0.15 * bobPerPv;
+      const birL3 = newWithPackage * 0.36 * packagePv * 0.06 * bobPerPv;
+      const birBonus = birL1 + birL2 + birL3;
+
+      // BONO VENTA DIRECTA: 3.5% sobre margen en ventas preferentes
+      const directBonus = monthlyRevenue * 0.035;
+
+      // BONO RESIDUAL: unilevel
+      // Base: 5% gen1, 4% gen2, 3% gen3... pero solo 60% PV cuenta si no igualan piernas
+      const residualFactor = activeCount * avgPv * 0.60; // 60% si no igualan
+      const residualBonus = residualFactor * 0.055 * bobPerPv; // promedio 5.5% ponderado
+
+      // BONO LIDERAZGO: mensuales según rango, requiere actividad
+      const leadershipEligible = activeCount * highRankShare;
+      const leadershipBonus = leadershipEligible * 280 * bobPerPv; // ~280 Bs por rango alto en promedio
+
+      const totalBonuses = binaryBonus + birBonus + directBonus + residualBonus + leadershipBonus;
+      const payoutRatio = monthlyRevenue > 0 ? (totalBonuses / monthlyRevenue) * 100 : 0;
+      const pressure = bonusBudget > 0 ? (totalBonuses / bonusBudget) * 100 : 999;
+      const netProfitValue = monthlyRevenue * grossMargin - totalBonuses - monthlyRevenue * operatingCost;
+
+      let sustainableYears = 10;
+      let partners = activePartners;
+      const projections = [];
+
+      // Proyección 10 años
+      for (let year = 1; year <= 10; year++) {
+        for (let m = 0; m < 12; m++) {
+          partners = partners * (1 + monthlyGrowth - monthlyChurn);
+        }
+
+        const yearActive = partners * activationRate;
+        const yearInactive = partners * (1 - activationRate);
+        const yearActivePv = yearActive * avgPv;
+        const yearCompressed = yearInactive * compressionRate * bobPerPv;
+        const yearPv = yearActivePv + yearCompressed / bobPerPv;
+        const yearRevenue = yearPv * bobPerPv;
+        const yearBudget = yearRevenue * Math.max(0, grossMargin - operatingCost);
+
+        const yearNewPartners = partners * monthlyGrowth;
+        const yearNewWithPackage = yearNewPartners * newPackRate;
+        
+        const yearBinary = Math.min(
+          yearPv * binaryBalance * 0.21 * bobPerPv * 0.92,
+          monthlyCapBob
+        );
+        const yearBir = yearNewWithPackage * packagePv * (0.21 + 0.15 * 0.6 + 0.06 * 0.36) * bobPerPv;
+        const yearDirect = yearRevenue * 0.035;
+        const yearResidual = yearActive * avgPv * 0.60 * 0.055 * bobPerPv;
+        const yearLeadership = yearActive * highRankShare * 280 * bobPerPv;
+        const yearBonuses = yearBinary + yearBir + yearDirect + yearResidual + yearLeadership;
+        const yearPressure = yearBudget > 0 ? (yearBonuses / yearBudget) * 100 : 999;
+        const yearNet = yearRevenue * grossMargin - yearBonuses - yearRevenue * operatingCost;
+
+        if (yearNet < 0 && sustainableYears === 10) {
+          sustainableYears = year - 1;
+        }
+
+        projections.push({
+          year,
+          partners: Math.round(partners),
+          pressure: yearPressure,
+          net: yearNet,
+          revenue: yearRevenue,
+          bonuses: yearBonuses
+        });
+      }
+
+      const effectiveYears = netProfitValue < 0 ? 0 : sustainableYears;
+
+      $("monthlyRevenue").textContent = money(monthlyRevenue);
+      $("bonusBudget").textContent = money(bonusBudget);
+      $("estimatedBonuses").textContent = money(totalBonuses);
+      $("payoutRatio").textContent = pct(payoutRatio);
+      $("netProfit").textContent = money(netProfitValue);
+      $("yearsSustainable").textContent = `${effectiveYears}+`;
+      $("yearsNote").textContent = effectiveYears >= 10 ? "El modelo se mantiene 10+ años." : `Alerta: riesgo a partir del año ${effectiveYears + 1}.`;
+
+      $("pressureLabel").textContent = pct(pressure);
+      $("pressureBar").style.width = `${clamp(pressure, 0, 100)}%`;
+
+      const bonusParts = [
+        ["binary", binaryBonus],
+        ["bir", birBonus],
+        ["direct", directBonus],
+        ["residual", residualBonus],
+        ["leadership", leadershipBonus]
+      ];
+
+      const maxBonus = Math.max(...bonusParts.map(item => item[1]), 1);
+      $("binaryBonus").textContent = money(binaryBonus);
+      $("birBonus").textContent = money(birBonus);
+      $("directBonus").textContent = money(directBonus);
+      $("residualBonus").textContent = money(residualBonus);
+      $("leadershipBonus").textContent = money(leadershipBonus);
+
+      bonusParts.forEach(([key, value]) => {
+        $(`${key}Bar`).style.width = `${clamp((value / maxBonus) * 100, 3, 100)}%`;
+      });
+
+      let verdict = "Saludable";
+      let pillClass = "bg-emerald-600";
+      let risk = "Bajo";
+      let health = "Sólido";
+      let recommendation = "Plan sostenible. Mantén: tope mensual 2500 USD, activación 50+ PV, compresión controlada, rangos altos <5%.";
+
+      if (pressure > 100 || netProfitValue < 0) {
+        verdict = "No sostenible";
+        pillClass = "bg-red-700";
+        risk = "Alto";
+        health = "Crítico";
+        recommendation = "⚠️ CRÍTICO: No hay margen. Aumenta costo operativo realista, baja payout, refuerza activación real o limita rangos altos.";
+      } else if (pressure > 85) {
+        verdict = "Tenso";
+        pillClass = "bg-orange-600";
+        risk = "Medio";
+        health = "Moderado";
+        recommendation = "Presión alta: los rangos altos y binario con cap están al límite. Si abandono sube, entra en crisis. Refuerza recompra.";
+      } else if (pressure > 70) {
+        verdict = "Aceptable";
+        pillClass = "bg-yellow-600";
+        risk = "Bajo-Medio";
+        health = "Estable";
+        recommendation = "Margen aceptable. Monitorea: compresión >8%, abandono real, si rangos suben, y si nuevos mantienen paquete.";
+      }
+
+      $("verdictPill").textContent = verdict;
+      $("verdictPill").className = `rounded-full ${pillClass} px-5 py-3 text-sm font-black text-white`;
+      $("rankRisk").textContent = risk;
+      $("healthBadge").textContent = health;
+      $("rankRiskNote").textContent = pressure > 82 ? "⚠️ Bolsa de bonos exigida." : "Presión controlada.";
+
+      $("recommendations").innerHTML = `
+        <h3 class="mb-3 text-lg font-black text-amber-300">Recomendación (TBN-Living)</h3>
+        <p class="text-sm leading-6 font-bold">${recommendation}</p>
+        <ul class="mt-4 space-y-2 text-sm leading-6">
+          <li>• <strong>Activación:</strong> si <${activationRate * 100}% activos, baja presión; aumenta a 75%+.</li>
+          <li>• <strong>Rangos altos:</strong> cada % extra consume ${(leadershipBonus / highRankShare / activeCount).toFixed(0)} Bs/mes.</li>
+          <li>• <strong>Tope 2500 USD:</strong> protege caja; penaliza 10% acumulado si no se paga.</li>
+          <li>• <strong>Compresión:</strong> al ${compressionRate * 100}% genera ${money(inactivePvCompressed)} Bs/mes.</li>
+          <li>• <strong>Sostenibilidad:</strong> ${sustainableYears}+ años si variables se mantienen estables.</li>
+        </ul>
+      `;
+
+      renderRanks(activeCount, highRankShare, bonusBudget, leadershipBonus);
+      renderProjection(projections);
+    }
+
+    function renderRanks(activeCount, highRankShare, bonusBudget, leadershipBonus) {
+      const ranks = [
+        { name: "Oro", share: 0.40, monthlyPay: 1200 },
+        { name: "Platino", share: 0.30, monthlyPay: 3500 },
+        { name: "Diamante", share: 0.20, monthlyPay: 8500 },
+        { name: "Doble Diamante", share: 0.10, monthlyPay: 18000 }
+      ];
+
+      const highRankPeople = activeCount * highRankShare;
+      const totalRankPay = ranks.reduce((sum, rank) => sum + highRankPeople * rank.share * rank.monthlyPay, 0);
+
+      $("rankTable").innerHTML = ranks.map(rank => {
+        const people = Math.round(highRankPeople * rank.share);
+        const pay = people * rank.monthlyPay;
+        const pressure = bonusBudget > 0 ? (pay / bonusBudget) * 100 : 0;
+        const capacitySustain = pay <= bonusBudget * 0.12 ? "✓ Sostenible" : "⚠️ Tensión";
+        return `
+          <div class="rank-row p-4 text-sm">
+            <span class="font-black">${rank.name}</span>
+            <span>${people.toLocaleString("es-BO")}</span>
+            <span>${money(pay)}</span>
+            <span>
+              <div class="text-xs font-bold mb-2">${pct(pressure)} ${capacitySustain}</div>
+              <div class="bar-track">
+                <div class="bar-fill" style="width:${clamp(pressure, 2, 100)}%"></div>
+              </div>
+            </span>
+          </div>
+        `;
+      }).join("");
+
+      if (totalRankPay > bonusBudget * 0.40) {
+        $("rankRisk").textContent = "Muy Alto";
+      }
+    }
+
+    function renderProjection(projections) {
+      $("projectionGrid").innerHTML = projections.map(item => {
+        const good = item.net >= 0 && item.pressure <= 100;
+        const state = good ? "bg-emerald-50 border-emerald-200 text-emerald-950" : "bg-red-50 border-red-200 text-red-950";
+        const icon = good ? "check-circle-2" : "x-circle";
+        return `
+          <article class="rounded-3xl border ${state} p-4">
+            <div class="mb-3 flex items-center justify-between">
+              <h3 class="font-black">Año ${item.year}</h3>
+              <i data-lucide="${icon}" class="h-5 w-5"></i>
+            </div>
+            <p class="text-xs font-bold opacity-70">Socios proyectados</p>
+            <p class="text-xl font-black">${Math.round(item.partners).toLocaleString("es-BO")}</p>
+            <p class="mt-3 text-xs font-bold opacity-70">Presión</p>
+            <p class="text-lg font-black">${pct(item.pressure)}</p>
+          </article>
+        `;
+      }).join("");
+      lucide.createIcons();
+    }
+
+    async function onConfigChange(config) {
+      const appTitle = config.app_title || defaultConfig.app_title;
+      const appSubtitle = config.app_subtitle || defaultConfig.app_subtitle;
+      const simulateButton = config.simulate_button || defaultConfig.simulate_button;
+      const disclaimerText = config.disclaimer_text || defaultConfig.disclaimer_text;
+      const backgroundColor = config.background_color || defaultConfig.background_color;
+      const surfaceColor = config.surface_color || defaultConfig.surface_color;
+      const textColor = config.text_color || defaultConfig.text_color;
+      const primaryActionColor = config.primary_action_color || defaultConfig.primary_action_color;
+      const secondaryActionColor = config.secondary_action_color || defaultConfig.secondary_action_color;
+      const fontFamily = config.font_family || defaultConfig.font_family;
+      const fontSize = config.font_size || defaultConfig.font_size;
+
+      $("appTitle").textContent = appTitle;
+      $("appSubtitle").textContent = appSubtitle;
+      $("simulateButtonText").textContent = simulateButton;
+      $("disclaimerText").textContent = disclaimerText;
+
+      $("app").style.background = `
+        radial-gradient(circle at 15% 10%, ${primaryActionColor}33, transparent 32%),
+        radial-gradient(circle at 85% 20%, ${secondaryActionColor}2E, transparent 30%),
+        linear-gradient(135deg, ${backgroundColor} 0%, #111827 48%, #1C1917 100%)
+      `;
+      $("app").style.color = textColor;
+      document.body.style.fontFamily = `${fontFamily}, Manrope, sans-serif`;
+
+      document.querySelectorAll(".panel-card").forEach(el => {
+        el.style.background = surfaceColor;
+      });
+
+      document.querySelectorAll(".bar-fill").forEach(el => {
+        el.style.background = `linear-gradient(90deg, ${primaryActionColor}, #FACC15)`;
+      });
+
+      $("simulateBtn").style.backgroundColor = primaryActionColor;
+      $("simulateBtn").style.color = "#0F172A";
+      $("healthBadge").style.backgroundColor = primaryActionColor;
+
+      $("appTitle").style.fontFamily = `${fontFamily}, Fraunces, serif`;
+      $("appTitle").style.fontSize = `${fontSize * 2.65}px`;
+      $("appSubtitle").style.fontSize = `${fontSize * 1.05}px`;
+
+      document.querySelectorAll("h2").forEach(el => {
+        el.style.fontFamily = `${fontFamily}, Manrope, sans-serif`;
+        el.style.fontSize = `${fontSize * 1.45}px`;
+      });
+
+      document.querySelectorAll("h3").forEach(el => {
+        el.style.fontSize = `${fontSize * 1.1}px`;
+      });
+
+      document.querySelectorAll("p, label, input, button, span, li, div").forEach(el => {
+        if (!el.closest("#appTitle")) {
+          el.style.fontFamily = `${fontFamily}, Manrope, sans-serif`;
+        }
+      });
+    }
+
+    function initElementSdk() {
+      if (!window.elementSdk) return;
+
+      window.elementSdk.init({
+        defaultConfig,
+        onConfigChange,
+        mapToCapabilities: (config) => ({
+          recolorables: [
+            {
+              get: () => config.background_color || defaultConfig.background_color,
+              set: (value) => window.elementSdk.setConfig({ background_color: value })
+            },
+            {
+              get: () => config.surface_color || defaultConfig.surface_color,
+              set: (value) => window.elementSdk.setConfig({ surface_color: value })
+            },
+            {
+              get: () => config.text_color || defaultConfig.text_color,
+              set: (value) => window.elementSdk.setConfig({ text_color: value })
+            },
+            {
+              get: () => config.primary_action_color || defaultConfig.primary_action_color,
+              set: (value) => window.elementSdk.setConfig({ primary_action_color: value })
+            },
+            {
+              get: () => config.secondary_action_color || defaultConfig.secondary_action_color,
+              set: (value) => window.elementSdk.setConfig({ secondary_action_color: value })
+            }
+          ],
+          borderables: [],
+          fontEditable: {
+            get: () => config.font_family || defaultConfig.font_family,
+            set: (value) => window.elementSdk.setConfig({ font_family: value })
+          },
+          fontSizeable: {
+            get: () => config.font_size || defaultConfig.font_size,
+            set: (value) => window.elementSdk.setConfig({ font_size: value })
+          }
+        }),
+        mapToEditPanelValues: (config) => new Map([
+          ["app_title", config.app_title || defaultConfig.app_title],
+          ["app_subtitle", config.app_subtitle || defaultConfig.app_subtitle],
+          ["simulate_button", config.simulate_button || defaultConfig.simulate_button],
+          ["disclaimer_text", config.disclaimer_text || defaultConfig.disclaimer_text]
+        ])
+      });
+    }
+
+    document.getElementById("simForm").addEventListener("submit", (event) => {
+      event.preventDefault();
+      calculate();
+    });
+
+    document.querySelectorAll("input").forEach(input => {
+      input.addEventListener("input", calculate);
+    });
+
+    initElementSdk();
+    calculate();
+    lucide.createIcons();
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a00d5bf70d3daeb7',t:'MTc3OTYzNjgxMQ=='};var a=document.createElement('script');a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
